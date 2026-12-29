@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SUP'COM — Détecter les défauts des équipements radio par IA</title>
+  <style>
+    /* =====================================================================
+       CHARTE GRAPHIQUE & VARIABLES (SUP'COM : Navy & Rouge)
+       ===================================================================== */
+    :root {
+      --navy: #0f2544;
+      --navy-dark: #09172c;
+      --navy-soft: #eef2f7;
+      --red: #c81d25;
+      --red-dark: #9e141b;
+      --red-soft: #fdf2f2;
+      --red-border: #f2c6c8;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1c2738;
+      --text-muted: #526074;
+      --border: #dce2ea;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 8px rgba(9, 23, 44, 0.05);
+      --focus-ring: 0 0 0 3px rgba(200, 29, 37, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--text);
+      background-color: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--red-dark);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: var(--navy);
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* =====================================================================
+       EN-TÊTE TYPOGRAPHIQUE (SANS LOGO)
+       ===================================================================== */
+    .site-header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+      color: #ffffff;
+      border-bottom: 4px solid var(--red);
+      padding: 1.75rem 1.25rem 1.5rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .institution-block {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.4rem 0.75rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .institution-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+      padding-left: 0.6rem;
+      border-left: 3px solid var(--red);
+    }
+
+    .institution-full {
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .project-title {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.45rem, 3.6vw, 2.15rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .project-subtitle {
+      margin: 0;
+      font-size: 0.98rem;
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    /* =====================================================================
+       NAVIGATION EN 4 ONGLETS ACCESSIBLES
+       ===================================================================== */
+    .tabs-bar-wrap {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 1px 4px rgba(9, 23, 44, 0.04);
+    }
+
+    .tabs-list {
+      display: flex;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 0.25rem;
+      padding: 0 0.75rem;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .tabs-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      padding: 0.95rem 1rem;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--navy);
+      background-color: var(--navy-soft);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--navy);
+      border-bottom-color: var(--red);
+    }
+
+    /* =====================================================================
+       CONTENU PRINCIPAL & CARTES
+       ===================================================================== */
+    main {
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      margin: 1.75rem 0 0.9rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-title::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 1.15em;
+      background-color: var(--red);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .section-title.first {
+      margin-top: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+
+    .lead-text {
+      margin: 0 0 1rem;
+      color: var(--text);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .badge-navy {
+      background-color: var(--navy-soft);
+      color: var(--navy);
+      border: 1px solid #cdd8e6;
+    }
+
+    .badge-red {
+      background-color: var(--red-soft);
+      color: var(--red-dark);
+      border: 1px solid var(--red-border);
+    }
+
+    .badge-pending {
+      background-color: #f2f4f7;
+      color: #4b5563;
+      border: 1px solid #d5dbe3;
+    }
+
+    /* Grille de métadonnées */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 600px) {
+      .meta-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .meta-item {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .meta-value {
+      font-weight: 600;
+      color: var(--navy);
+      word-break: break-word;
+    }
+
+    /* Alerte limite Zenodo */
+    .alert-box {
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.1rem;
+      margin-top: 1rem;
+      border-left: 4px solid var(--red);
+      background-color: var(--red-soft);
+      border-top: 1px solid var(--red-border);
+      border-right: 1px solid var(--red-border);
+      border-bottom: 1px solid var(--red-border);
+    }
+
+    .alert-title {
+      font-weight: 700;
+      color: var(--red-dark);
+      margin: 0 0 0.25rem;
+      font-size: 0.95rem;
+    }
+
+    .alert-text {
+      margin: 0;
+      color: #4a1518;
+      font-size: 0.93rem;
+    }
+
+    .warning-box {
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+      background-color: var(--red-soft);
+      border: 1px solid var(--red-border);
+      border-left: 4px solid var(--red);
+      color: #4a1518;
+      font-size: 0.92rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Cartes CRISP-DM */
+    .crisp-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (min-width: 720px) {
+      .crisp-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .crisp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.15rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .crisp-header {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .crisp-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--navy);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .crisp-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+
+    .crisp-row {
+      background-color: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.8rem;
+      font-size: 0.92rem;
+    }
+
+    .crisp-row strong {
+      display: block;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--red-dark);
+      margin-bottom: 0.15rem;
+    }
+
+    .crisp-row.deliverable strong {
+      color: var(--navy);
+    }
+
+    /* Timeline Échéances */
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: relative;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background-color: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-left: 2.35rem;
+      padding-bottom: 1.15rem;
+    }
+
+    .timeline-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: 3px;
+      top: 1.1rem;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: var(--surface);
+      border: 4px solid var(--navy);
+    }
+
+    .timeline-item:first-child .timeline-dot {
+      border-color: var(--red);
+    }
+
+    .timeline-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      box-shadow: var(--shadow);
+    }
+
+    .timeline-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .timeline-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .timeline-desc {
+      margin: 0.25rem 0 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Tableau Barème responsive */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 560px;
+    }
+
+    th, td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.92rem;
+    }
+
+    th {
+      background-color: var(--navy);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #fafbfd;
+    }
+
+    /* Widget Compte à rebours */
+    .countdown-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+    }
+
+    .countdown-cell {
+      background-color: var(--navy-dark);
+      color: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 0.4rem;
+      text-align: center;
+      border-bottom: 3px solid var(--red);
+    }
+
+    .countdown-num {
+      display: block;
+      font-size: clamp(1.35rem, 4.5vw, 2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 0.25rem;
+    }
+
+    /* Règle de nommage & boutons */
+    .naming-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background-color: var(--bg);
+      border: 1px dashed #aeb8c7;
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+    }
+
+    .naming-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      color: var(--navy);
+      word-break: break-all;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.6rem 1.05rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      text-decoration: none;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--navy);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--navy-dark);
+      color: #ffffff;
+    }
+
+    .btn-red {
+      background-color: var(--red);
+      color: #ffffff;
+    }
+
+    .btn-red:hover:not(:disabled) {
+      background-color: var(--red-dark);
+      color: #ffffff;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .copy-feedback {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-left: 0.35rem;
+    }
+
+    /* Pied de page */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background-color: var(--surface);
+      padding: 1.25rem 1rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- En-tête purement typographique (sans logo) -->
+  <header class="site-header">
+    <div class="container">
+      <div class="institution-block">
+        <span class="institution-name" id="hdr-institution">SUP'COM</span>
+        <span class="institution-full" id="hdr-institution-full">École Supérieure des Communications de Tunis</span>
+      </div>
+      <h1 class="project-title" id="hdr-title">Détecter les défauts des équipements radio par IA</h1>
+      <p class="project-subtitle" id="hdr-subtitle">Approche structurée selon la méthodologie CRISP-DM</p>
+    </div>
+  </header>
+
+  <!-- Navigation accessible en 4 onglets -->
+  <div class="tabs-bar-wrap">
+    <div class="tabs-list" role="tablist" aria-label="Sections du projet">
+      <button class="tab-btn" role="tab" id="tab-presentation" aria-selected="true" aria-controls="panel-presentation" tabindex="0">Présentation</button>
+      <button class="tab-btn" role="tab" id="tab-echeances" aria-selected="false" aria-controls="panel-echeances" tabindex="-1">Échéances</button>
+      <button class="tab-btn" role="tab" id="tab-bareme" aria-selected="false" aria-controls="panel-bareme" tabindex="-1">Barème et Grille</button>
+      <button class="tab-btn" role="tab" id="tab-depot" aria-selected="false" aria-controls="panel-depot" tabindex="-1">Dépôt et Compte à rebours</button>
+    </div>
+  </div>
+
+  <!-- Contenu principal généré dynamiquement depuis CONFIG -->
+  <main class="container">
+    <section id="panel-presentation" class="tab-panel active" role="tabpanel" aria-labelledby="tab-presentation"></section>
+    <section id="panel-echeances" class="tab-panel" role="tabpanel" aria-labelledby="tab-echeances"></section>
+    <section id="panel-bareme" class="tab-panel" role="tabpanel" aria-labelledby="tab-bareme"></section>
+    <section id="panel-depot" class="tab-panel" role="tabpanel" aria-labelledby="tab-depot"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      SUP'COM — École Supérieure des Communications de Tunis · Page statique autonome (index.html)
+    </div>
+  </footer>
+
+  <script>
+    /* =====================================================================
+       CONFIGURATION CENTRALISÉE DU PROJET (SEUL BLOC À MODIFIER)
+       ===================================================================== */
+    const CONFIG = {
+      institution: "SUP'COM",
+      institutionFull: "École Supérieure des Communications de Tunis",
+      projectTitle: "Détecter les défauts des équipements radio par IA",
+      subtitle: "Approche structurée selon la méthodologie CRISP-DM",
+      description:
+        "Ce projet étudiant vise à concevoir un pipeline d'intelligence artificielle capable de repérer des comportements anormaux ou des défauts potentiels sur des équipements radio à partir de données de mesure, sans étiquette de défaut explicite.",
+      academicYear: "À compléter",
+      supervisor: "À compléter",
+      startDate: "", // Exemple ISO : "2027-02-01T09:00:00" — affiché « À compléter » si vide
+      endDate: "",   // Exemple ISO : "2027-05-15T23:59:59" — active le compte à rebours si future, sinon « Clôturé »
+      dataset: {
+        sourceName: "Zenodo",
+        url: "", // Renseigner le lien Zenodo exact (https://zenodo.org/records/...)
+        authors: "À compléter",
+        limitation:
+          "Pas d’étiquette « défaut » dans le jeu de données (absence de ground truth annotée pour les pannes : privilégier la détection d’anomalies non supervisée, l’analyse statistique ou la validation indirecte)."
+      },
+      crispDm: [
+        {
+          step: "1. Compréhension métier (Business Understanding)",
+          question: "Quel type de défaut radio ou d'anomalie réseau est prioritaire à détecter, et quel impact opérationnel vise-t-on ?",
+          deliverable: "Note de cadrage métier et critère de succès mesurable"
+        },
+        {
+          step: "2. Compréhension des données (Data Understanding)",
+          question: "Quelles variables radio sont disponibles dans le jeu Zenodo, quelle est leur qualité et comment se comportent-elles sans étiquette de défaut ?",
+          deliverable: "Rapport d'exploration des données (EDA) et profil statistique"
+        },
+        {
+          step: "3. Préparation des données (Data Preparation)",
+          question: "Comment nettoyer, normaliser et structurer les signaux/mesures pour alimenter un modèle fiable sans fuite de données ?",
+          deliverable: "Jeu de données prétraité et pipeline reproductible de features"
+        },
+        {
+          step: "4. Modélisation (Modeling)",
+          question: "Quelle approche d'IA (détection d'anomalies non supervisée, clustering, reconstruction) repère le mieux les comportements atypiques ?",
+          deliverable: "Modèle(s) entraîné(s), hyperparamètres et notebook documenté"
+        },
+        {
+          step: "5. Évaluation (Evaluation)",
+          question: "Comment valider la pertinence des anomalies détectées en l'absence d'étiquettes « défaut » (stabilité, cohérence métier, revue experte) ?",
+          deliverable: "Dossier d'évaluation comparative et analyse des faux positifs"
+        },
+        {
+          step: "6. Déploiement (Deployment)",
+          question: "Comment présenter les alertes et restituer la solution pour qu'elle soit exploitable par un opérateur radio ?",
+          deliverable: "Prototype ou démonstrateur documenté avec guide d'utilisation"
+        }
+      ],
+      milestones: [
+        { phase: "Étape 1 · Compréhension métier", date: "À compléter", deliverable: "Note de cadrage métier et critère de succès mesurable" },
+        { phase: "Étape 2 · Compréhension des données", date: "À compléter", deliverable: "Rapport d'exploration des données (EDA) et profil statistique" },
+        { phase: "Étape 3 · Préparation des données", date: "À compléter", deliverable: "Jeu de données prétraité et pipeline reproductible de features" },
+        { phase: "Étape 4 · Modélisation", date: "À compléter", deliverable: "Modèle(s) entraîné(s), hyperparamètres et notebook documenté" },
+        { phase: "Étape 5 · Évaluation", date: "À compléter", deliverable: "Dossier d'évaluation comparative et analyse des faux positifs" },
+        { phase: "Étape 6 · Déploiement", date: "À compléter", deliverable: "Prototype ou démonstrateur documenté avec guide d'utilisation" }
+      ],
+      rubric: [
+        { criterion: "Cadrage & compréhension métier", description: "Définition claire des défauts radio ciblés, du périmètre et des critères de succès.", weight: "À compléter" },
+        { criterion: "Qualité de l'EDA & limite sans étiquette", description: "Analyse rigoureuse des données Zenodo et prise en compte explicite de l'absence d'étiquette « défaut ».", weight: "À compléter" },
+        { criterion: "Préparation des données", description: "Nettoyage, normalisation, gestion des valeurs manquantes et reproductibilité du pipeline.", weight: "À compléter" },
+        { criterion: "Modélisation & justification", description: "Pertinence du choix d'algorithme non supervisé, réglages et clarté du notebook.", weight: "À compléter" },
+        { criterion: "Évaluation rigoureuse", description: "Méthode de validation indirecte solide, comparaison des modèles et analyse des faux positifs.", weight: "À compléter" },
+        { criterion: "Restitution & qualité du code", description: "Prototype exploitable, documentation claire, respect des consignes de dépôt et qualité rédactionnelle.", weight: "À compléter" }
+      ],
+      namingRule: "SUPCOM_RadioIA_EquipeXX_Livrable.pdf (À compléter si consigne spécifique)",
+      depositUrl: "" // Renseigner l'URL de dépôt officielle si disponible
+    };
+
+    /* =====================================================================
+       UTILITAIRES
+       ===================================================================== */
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function valueOrPending(val) {
+      const s = String(val ?? "").trim();
+      return s.length > 0 ? s : "À compléter";
+    }
+
+    function formatDisplayDate(raw) {
+      const s = String(raw ?? "").trim();
+      if (!s || s.toLowerCase() === "à compléter") return "À compléter";
+      const d = new Date(s);
+      if (Number.isNaN(d.getTime())) return s;
+      return d.toLocaleDateString("fr-FR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    /* =====================================================================
+       RENDU DES 4 ONGLETS
+       ===================================================================== */
+    function renderHeader() {
+      document.getElementById("hdr-institution").textContent = CONFIG.institution;
+      document.getElementById("hdr-institution-full").textContent = CONFIG.institutionFull;
+      document.getElementById("hdr-title").textContent = CONFIG.projectTitle;
+      document.getElementById("hdr-subtitle").textContent = CONFIG.subtitle;
+    }
+
+    function renderPresentation() {
+      const el = document.getElementById("panel-presentation");
+      const hasUrl = String(CONFIG.dataset.url || "").trim().length > 0;
+      const datasetLinkHtml = hasUrl
+        ? `<a href="${escapeHtml(CONFIG.dataset.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(CONFIG.dataset.url)}</a> <span class="badge badge-navy">Disponible</span>`
+        : `<span>À compléter</span> <span class="badge badge-pending">Lien en attente</span>`;
+
+      const crispCardsHtml = CONFIG.crispDm.map((item, idx) => `
+        <article class="crisp-card">
+          <div class="crisp-header">
+            <span class="crisp-num" aria-hidden="true">${idx + 1}</span>
+            <h3 class="crisp-title">${escapeHtml(item.step.replace(/^\d+\.\s*/, ""))}</h3>
+          </div>
+          <div class="crisp-row">
+            <strong>Question directrice</strong>
+            ${escapeHtml(item.question)}
+          </div>
+          <div class="crisp-row deliverable">
+            <strong>Livrable attendu</strong>
+            ${escapeHtml(item.deliverable)}
+          </div>
+        </article>
+      `).join("");
+
+      el.innerHTML = `
+        <h2 class="section-title first">Résumé du projet</h2>
+        <div class="card">
+          <p class="lead-text">${escapeHtml(CONFIG.description)}</p>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Année académique</span>
+              <span class="meta-value">${escapeHtml(valueOrPending(CONFIG.academicYear))}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Encadrant</span>
+              <span class="meta-value">${escapeHtml(valueOrPending(CONFIG.supervisor))}</span>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Données (${escapeHtml(CONFIG.dataset.sourceName)})</h2>
+        <div class="card">
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Lien ${escapeHtml(CONFIG.dataset.sourceName)}</span>
+              <span class="meta-value">${datasetLinkHtml}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Auteurs</span>
+              <span class="meta-value">${escapeHtml(valueOrPending(CONFIG.dataset.authors))}</span>
+            </div>
+          </div>
+          <div class="alert-box" role="note" aria-label="Limite principale du jeu de données">
+            <p class="alert-title">Limite principale : pas d’étiquette « défaut »</p>
+            <p class="alert-text">${escapeHtml(CONFIG.dataset.limitation)}</p>
+          </div>
+        </div>
+
+        <h2 class="section-title">Méthode CRISP-DM</h2>
+        <div class="crisp-grid">
+          ${crispCardsHtml}
+        </div>
+      `;
+    }
+
+    function renderMilestones() {
+      const el = document.getElementById("panel-echeances");
+      const itemsHtml = CONFIG.milestones.map((m) => `
+        <li class="timeline-item">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-card">
+            <div class="timeline-top">
+              <h3 class="timeline-title">${escapeHtml(m.phase)}</h3>
+              <span class="badge ${m.date === "À compléter" ? "badge-pending" : "badge-navy"}">${escapeHtml(valueOrPending(m.date))}</span>
+            </div>
+            <p class="timeline-desc"><strong>Livrable attendu :</strong> ${escapeHtml(m.deliverable)}</p>
+          </div>
+        </li>
+      `).join("");
+
+      el.innerHTML = `
+        <h2 class="section-title first">Calendrier des jalons (CRISP-DM)</h2>
+        <div class="card">
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Date de début</span>
+              <span class="meta-value">${escapeHtml(formatDisplayDate(CONFIG.startDate))}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Date limite finale</span>
+              <span class="meta-value">${escapeHtml(formatDisplayDate(CONFIG.endDate))}</span>
+            </div>
+          </div>
+        </div>
+        <ol class="timeline">
+          ${itemsHtml}
+        </ol>
+      `;
+    }
+
+    function renderRubric() {
+      const el = document.getElementById("panel-bareme");
+      const rowsHtml = CONFIG.rubric.map((r) => `
+        <tr>
+          <td><strong>${escapeHtml(r.criterion)}</strong></td>
+          <td>${escapeHtml(r.description)}</td>
+          <td><span class="badge badge-pending">${escapeHtml(valueOrPending(r.weight))}</span></td>
+        </tr>
+      `).join("");
+
+      el.innerHTML = `
+        <h2 class="section-title first">Barème et grille d'évaluation</h2>
+        <div class="warning-box" role="note">
+          Les pondérations officielles sont actuellement marquées <strong>« À compléter »</strong> et seront confirmées par l'encadrant.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Critère</th>
+                <th scope="col">Description &amp; attentes</th>
+                <th scope="col">Pondération</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDeposit() {
+      const el = document.getElementById("panel-depot");
+      const hasDeposit = String(CONFIG.depositUrl || "").trim().length > 0;
+
+      const depositSection = hasDeposit
+        ? `<a class="btn btn-red" href="${escapeHtml(CONFIG.depositUrl)}" target="_blank" rel="noopener noreferrer">Accéder à l'espace de dépôt</a>`
+        : `
+          <div class="warning-box" role="alert">
+            <strong>Attention :</strong> Le lien de dépôt officiel est actuellement <strong>« À compléter »</strong>. L'accès externe est désactivé tant que l'adresse n'est pas renseignée dans <code>CONFIG.depositUrl</code>.
+          </div>
+          <button type="button" class="btn btn-red" disabled>Accéder à l'espace de dépôt (indisponible)</button>
+        `;
+
+      el.innerHTML = `
+        <h2 class="section-title first">Compte à rebours de remise</h2>
+        <div class="card">
+          <div class="countdown-header">
+            <div>
+              <strong>Échéance finale :</strong>
+              <span id="cd-target-text">${escapeHtml(formatDisplayDate(CONFIG.endDate))}</span>
+            </div>
+            <span id="cd-status-badge" class="badge badge-pending">Date limite à compléter</span>
+          </div>
+          <div class="countdown-grid" aria-live="polite">
+            <div class="countdown-cell"><span class="countdown-num" id="cd-days">--</span><span class="countdown-label">Jours</span></div>
+            <div class="countdown-cell"><span class="countdown-num" id="cd-hours">--</span><span class="countdown-label">Heures</span></div>
+            <div class="countdown-cell"><span class="countdown-num" id="cd-mins">--</span><span class="countdown-label">Minutes</span></div>
+            <div class="countdown-cell"><span class="countdown-num" id="cd-secs">--</span><span class="countdown-label">Secondes</span></div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Règle de nommage des fichiers</h2>
+        <div class="card">
+          <div class="naming-box">
+            <span class="naming-code" id="naming-rule-text">${escapeHtml(CONFIG.namingRule)}</span>
+            <div>
+              <button type="button" class="btn btn-primary" id="btn-copy-rule">Copier la règle</button>
+              <span class="copy-feedback" id="copy-feedback" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Zone de dépôt</h2>
+        <div class="card">
+          <p class="lead-text">Aucun formulaire d'envoi serveur ni d'authentification n'est hébergé sur cette page statique. Utilisez uniquement le lien officiel communiqué par l'équipe pédagogique.</p>
+          ${depositSection}
+        </div>
+      `;
+
+      document.getElementById("btn-copy-rule").addEventListener("click", copyNamingRule);
+    }
+
+    function copyNamingRule() {
+      const text = CONFIG.namingRule;
+      const feedback = document.getElementById("copy-feedback");
+
+      const done = () => {
+        feedback.textContent = "Copié !";
+        setTimeout(() => { feedback.textContent = ""; }, 2200);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        cb();
+      } catch (e) {
+        // Silence si copie refusée par le navigateur
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* =====================================================================
+       LOGIQUE DU COMPTE À REBOURS
+       ===================================================================== */
+    let countdownTimer = null;
+
+    function updateCountdown() {
+      const badge = document.getElementById("cd-status-badge");
+      const dEl = document.getElementById("cd-days");
+      const hEl = document.getElementById("cd-hours");
+      const mEl = document.getElementById("cd-mins");
+      const sEl = document.getElementById("cd-secs");
+      if (!badge || !dEl) return;
+
+      const raw = String(CONFIG.endDate || "").trim();
+      if (!raw || raw.toLowerCase() === "à compléter") {
+        badge.className = "badge badge-pending";
+        badge.textContent = "Date limite à compléter";
+        dEl.textContent = hEl.textContent = mEl.textContent = sEl.textContent = "--";
+        return;
+      }
+
+      const target = new Date(raw).getTime();
+      if (Number.isNaN(target)) {
+        badge.className = "badge badge-pending";
+        badge.textContent = "Date limite invalide";
+        dEl.textContent = hEl.textContent = mEl.textContent = sEl.textContent = "--";
+        return;
+      }
+
+      const diff = target - Date.now();
+      if (diff <= 0) {
+        badge.className = "badge badge-red";
+        badge.textContent = "Clôturé";
+        dEl.textContent = hEl.textContent = mEl.textContent = sEl.textContent = "00";
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+        return;
+      }
+
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+
+      badge.className = "badge badge-navy";
+      badge.textContent = "En cours";
+      dEl.textContent = String(days).padStart(2, "0");
+      hEl.textContent = String(hours).padStart(2, "0");
+      mEl.textContent = String(mins).padStart(2, "0");
+      sEl.textContent = String(secs).padStart(2, "0");
+    }
+
+    /* =====================================================================
+       NAVIGATION ONGLETS ACCESSIBLE (CLIC + CLAVIER)
+       ===================================================================== */
+    function initTabs() {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+      function activate(tab, focusTab) {
+        tabs.forEach((t) => {
+          const selected = t === tab;
+          t.setAttribute("aria-selected", String(selected));
+          t.setAttribute("tabindex", selected ? "0" : "-1");
+        });
+        panels.forEach((p) => {
+          p.classList.toggle("active", p.id === tab.getAttribute("aria-controls"));
+        });
+        if (focusTab) tab.focus();
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => activate(tab, false));
+        tab.addEventListener("keydown", (e) => {
+          let nextIndex = null;
+          if (e.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+          else if (e.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+          else if (e.key === "Home") nextIndex = 0;
+          else if (e.key === "End") nextIndex = tabs.length - 1;
+
+          if (nextIndex !== null) {
+            e.preventDefault();
+            activate(tabs[nextIndex], true);
+          }
+        });
+      });
+    }
+
+    /* =====================================================================
+       INITIALISATION
+       ===================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      renderHeader();
+      renderPresentation();
+      renderMilestones();
+      renderRubric();
+      renderDeposit();
+      initTabs();
+      updateCountdown();
+      countdownTimer = setInterval(updateCountdown, 1000);
+    });
+  </script>
+</body>
+</html>
